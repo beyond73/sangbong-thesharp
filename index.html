@@ -741,10 +741,10 @@
         </div>
 
         <div class="done" id="done">
-          <div class="mark">☎</div>
-          <h3>온라인 등록 접수 준비 중입니다</h3>
-          <p>죄송합니다. 지금은 입력하신 내용이 접수되지 않습니다.</p>
-          <p>바로 상담을 원하시면 아래 번호로 전화 주시면 남은 호실과 분양가를 안내드립니다.</p>
+          <div class="mark">✓</div>
+          <h3>등록되었습니다</h3>
+          <p>남겨 주신 연락처로 순차적으로 연락드리겠습니다.</p>
+          <p style="margin-top:10px;font-size:13px;color:rgba(255,255,255,.5)">급하신 경우 010-7700-8834로 전화 주셔도 됩니다.</p>
           <a class="btn btn-gold" href="tel:010-7700-8834" style="margin-top:16px">010-7700-8834 전화 상담</a>
         </div>
       </form>
@@ -838,10 +838,59 @@
       }, { passive: true });
     }
 
-    /* main form — 온라인 접수 백엔드가 연결되기 전까지는 접수 완료로 표시하지 않고 전화 상담으로 안내 */
+    /* 관심고객 등록 접수 — Google Forms 로 전송 */
+    var FORM_ACTION = 'https://docs.google.com/forms/d/e/1FAIpQLScNOB3qxNc_44R4y-lBFTxURfYBQFPbyCtxrq7a-Cs24loxfA/formResponse';
+    var ENTRY = {
+      name: 'entry.1098174571',
+      phone: 'entry.701333944',
+      birth: 'entry.543284777',
+      type: 'entry.1396817404',
+      residence: 'entry.1662942112',
+      memo: 'entry.499033062',
+      ad: 'entry.1490692164',
+      from: 'entry.1101263208'
+    };
+
+    function saveLead(data) {
+      try { localStorage.setItem('lead:' + Date.now(), JSON.stringify(data)); } catch (e) {}
+      try {
+        if (!FORM_ACTION) return;
+        var b = new URLSearchParams();
+        b.append(ENTRY.name, data.name || '');
+        b.append(ENTRY.phone, data.phone || '');
+        b.append(ENTRY.birth, data.birth || '');
+        b.append(ENTRY.type, data.type || '');
+        b.append(ENTRY.residence, data.residence || '');
+        b.append(ENTRY.memo, data.memo || '');
+        b.append(ENTRY.ad, data.ad || 'N');
+        b.append(ENTRY.from, data.from || '');
+        fetch(FORM_ACTION, { method: 'POST', mode: 'no-cors', body: b, keepalive: true });
+      } catch (e) {}
+    }
+
+    function digits(v) { return (v || '').replace(/[^0-9]/g, ''); }
+
+    /* main form */
     var form = document.getElementById('leadForm');
+    var msg = document.getElementById('msg');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      var nm = document.getElementById('name').value.trim();
+      var ph = document.getElementById('phone').value.trim();
+      if (!nm) { msg.textContent = '성함을 입력해 주세요.'; return; }
+      if (!ph || digits(ph).length < 9) { msg.textContent = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)'; return; }
+      if (!document.getElementById('agree1').checked) { msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
+      msg.textContent = '';
+      saveLead({
+        name: nm,
+        phone: ph,
+        birth: document.getElementById('birth').value,
+        type: document.getElementById('area').value,
+        residence: document.getElementById('residence').value.trim(),
+        memo: document.getElementById('memo').value.trim(),
+        ad: document.getElementById('agree2').checked ? 'Y' : 'N',
+        from: '랜딩페이지 메인폼'
+      });
       document.getElementById('formBody').style.display = 'none';
       document.getElementById('done').classList.add('show');
       window.scrollTo({ top: document.getElementById('register').offsetTop - 20, behavior: 'smooth' });
@@ -934,15 +983,25 @@
 
     document.getElementById('popupForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      var nm = document.getElementById('pName').value.trim();
+      var ph = document.getElementById('pPhone').value.trim();
+      if (!nm) { pMsg.textContent = '성함을 입력해 주세요.'; return; }
+      if (!ph || digits(ph).length < 9) { pMsg.textContent = '연락처를 정확히 입력해 주세요. (예: 010-1234-5678)'; return; }
+      if (!document.getElementById('pAgree').checked) { pMsg.textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
+      pMsg.textContent = '';
+      saveLead({ name: nm, phone: ph, birth: '', type: '', residence: '', memo: '', ad: 'N', from: '랜딩페이지 팝업' });
       var box = layer.querySelector('.popup');
       box.innerHTML =
         '<div class="ph" style="padding-bottom:22px">' +
-        '<span class="tag">PHONE</span>' +
-        '<h3>온라인 등록 접수 준비 중입니다</h3>' +
-        '<p>죄송합니다. 지금은 입력하신 내용이 접수되지 않습니다.</p>' +
-        '<p>바로 상담을 원하시면 010-7700-8834로 전화 주세요.</p>' +
-        '<div class="pbtns"><a class="go" href="tel:010-7700-8834" style="width:100%">010-7700-8834 전화 상담</a></div>' +
+        '<button class="x" id="popupDoneX" aria-label="닫기">✕</button>' +
+        '<span class="tag">REGISTERED</span>' +
+        '<h3>등록되었습니다</h3>' +
+        '<p>남겨 주신 연락처로 순차적으로 연락드리겠습니다.</p>' +
+        '<p style="margin-top:8px;font-size:12.5px;opacity:.7">급하신 경우 010-7700-8834로 전화 주셔도 됩니다.</p>' +
+        '<div class="pbtns"><button class="go" type="button" id="popupDoneClose" style="width:100%">확인</button></div>' +
         '</div>';
+      document.getElementById('popupDoneX').addEventListener('click', hidePopup);
+      document.getElementById('popupDoneClose').addEventListener('click', hidePopup);
     });
     var privLayer = document.createElement('div');
     privLayer.className = 'popup-layer';
