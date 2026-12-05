@@ -741,10 +741,11 @@
         </div>
 
         <div class="done" id="done">
-          <div class="mark">✓</div>
-          <h3>등록되었습니다</h3>
-          <p>남겨 주신 연락처로 순차적으로 연락드리겠습니다.</p>
-          <p>급하시면 <a href="tel:010-7700-8834" style="color:#e6d3b3">010-7700-8834</a>으로 전화 주세요.</p>
+          <div class="mark">☎</div>
+          <h3>온라인 등록 접수 준비 중입니다</h3>
+          <p>죄송합니다. 지금은 입력하신 내용이 접수되지 않습니다.</p>
+          <p>바로 상담을 원하시면 아래 번호로 전화 주시면 남은 호실과 분양가를 안내드립니다.</p>
+          <a class="btn btn-gold" href="tel:010-7700-8834" style="margin-top:16px">010-7700-8834 전화 상담</a>
         </div>
       </form>
 
@@ -837,35 +838,10 @@
       }, { passive: true });
     }
 
-    /* save lead */
-    function saveLead(data) {
-      try { localStorage.setItem('lead:' + Date.now(), JSON.stringify(data)); } catch (e) {}
-    }
-
-    /* main form */
+    /* main form — 온라인 접수 백엔드가 연결되기 전까지는 접수 완료로 표시하지 않고 전화 상담으로 안내 */
     var form = document.getElementById('leadForm');
-    var msg = document.getElementById('msg');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      msg.textContent = '';
-      var name = document.getElementById('name').value.trim();
-      var phone = document.getElementById('phone').value.replace(/[^0-9]/g, '');
-      if (!name) { msg.textContent = '성함을 입력해 주세요.'; document.getElementById('name').focus(); return; }
-      if (phone.length < 9) { msg.textContent = '연락처를 정확히 입력해 주세요.'; document.getElementById('phone').focus(); return; }
-      if (!document.getElementById('agree1').checked) { msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
-
-      saveLead({
-        name: name,
-        phone: phone,
-        birth: document.getElementById('birth').value,
-        area: document.getElementById('area').value,
-        residence: document.getElementById('residence').value.trim(),
-        memo: document.getElementById('memo').value.trim(),
-        ad: document.getElementById('agree2').checked ? 'Y' : 'N',
-        from: 'form',
-        at: new Date().toISOString()
-      });
-
       document.getElementById('formBody').style.display = 'none';
       document.getElementById('done').classList.add('show');
       window.scrollTo({ top: document.getElementById('register').offsetTop - 20, behavior: 'smooth' });
@@ -958,24 +934,15 @@
 
     document.getElementById('popupForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      pMsg.textContent = '';
-      var n = document.getElementById('pName').value.trim();
-      var p = document.getElementById('pPhone').value.replace(/[^0-9]/g, '');
-      if (!n) { pMsg.textContent = '성함을 입력해 주세요.'; return; }
-      if (p.length < 9) { pMsg.textContent = '연락처를 정확히 입력해 주세요.'; return; }
-      if (!document.getElementById('pAgree').checked) { pMsg.textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
-
-      saveLead({ name: n, phone: p, ad: 'N', from: 'popup', at: new Date().toISOString() });
-
       var box = layer.querySelector('.popup');
       box.innerHTML =
         '<div class="ph" style="padding-bottom:22px">' +
-        '<span class="tag">COMPLETE</span>' +
-        '<h3>등록되었습니다</h3>' +
-        '<p>남겨 주신 연락처로 순차적으로 연락드리겠습니다.</p>' +
-        '<div class="pbtns"><button type="button" class="go" id="popupDone" style="width:100%">확인</button></div>' +
+        '<span class="tag">PHONE</span>' +
+        '<h3>온라인 등록 접수 준비 중입니다</h3>' +
+        '<p>죄송합니다. 지금은 입력하신 내용이 접수되지 않습니다.</p>' +
+        '<p>바로 상담을 원하시면 010-7700-8834로 전화 주세요.</p>' +
+        '<div class="pbtns"><a class="go" href="tel:010-7700-8834" style="width:100%">010-7700-8834 전화 상담</a></div>' +
         '</div>';
-      document.getElementById('popupDone').addEventListener('click', hidePopup);
     });
     var privLayer = document.createElement('div');
     privLayer.className = 'popup-layer';
